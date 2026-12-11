@@ -1,1 +1,1 @@
-{ "name": "context-tokens", "version": "0.1.0", "description": "Pokazuje w stopce promptu liczbę tokenów kontekstu bieżącej konwersacji", "types": "./types/index.d.ts" }
+{"name": "context-tokens", "version": "0.1.0", "description": "Pokazuje w stopce promptu liczbę tokenów kontekstu bieżącej konwersacji", "author": {"name": "Piotr Gliźniewicz"}, "license": "MIT", "types": "./types/index.d.ts"}

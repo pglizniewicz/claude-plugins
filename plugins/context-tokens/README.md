@@ -22,3 +22,7 @@ Plugin jest w marketplace
 /plugin marketplace add pglizniewicz/claude-plugins
 /plugin install context-tokens@pglizniewicz
 ```
+
+## Licencja
+
+MIT, zob. [LICENSE](../../LICENSE).

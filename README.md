@@ -8,4 +8,4 @@ Marketplace pluginów do Claude Code.
 
 | Plugin | Opis | Instalacja |
 |---|---|---|
-| [context-tokens](https://github.com/pglizniewicz/context-tokens) | Liczba tokenów kontekstu w stopce promptu | `/plugin install context-tokens@pglizniewicz` |
+| [context-tokens](plugins/context-tokens) | Liczba tokenów kontekstu w stopce promptu | `/plugin install context-tokens@pglizniewicz` |

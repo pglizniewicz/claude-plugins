@@ -1,6 +1,6 @@
 import { test, expect } from 'claude-code/testing'
 import type { SessionCompactInput, TurnStepChunk, TurnUsage } from 'claude-code'
-import { charsOf, colorOf, estimateTokens, formatFill, toFill } from './register'
+import { charsOf, colorOf, estimateTokens, formatEffort, formatFill, isOutdated, labelOf, modelColorOf, parseModel, toFill } from './register'
 
 test('formats tokens against the window', () => {
   expect(formatFill({ tokens: 45_210, window: 200_000, percent: 23 })).toBe('context: 45.2k / 200.0k (23%)')
@@ -143,4 +143,93 @@ test('says it is compacting, then shows the size after, with no growth', async (
   await $.session.compact(manual)
   expect(during).toBe('context: 219.1k (compacting…) / 1.00M (18%)')
   expect(await footer()).toBe('context: 4.6k / 1.00M (0%)')
+})
+
+test('reads model ids in every spelling', () => {
+  expect(parseModel('claude-opus-5-5')).toEqual({ family: 'opus', major: 5, minor: 5 })
+  expect(parseModel('claude-opus-4-6[1m]')).toEqual({ family: 'opus', major: 4, minor: 6 })
+  expect(parseModel('claude-haiku-4-5-20251001')).toEqual({ family: 'haiku', major: 4, minor: 5 })
+  expect(parseModel('claude-opus-4-20250514')).toEqual({ family: 'opus', major: 4, minor: 0 })
+  expect(parseModel('claude-3-5-sonnet-20241022')).toEqual({ family: 'sonnet', major: 3, minor: 5 })
+  expect(parseModel('us.anthropic.claude-sonnet-4-5-20250929-v1:0')).toEqual({ family: 'sonnet', major: 4, minor: 5 })
+  expect(parseModel('gpt-x')).toBeNull()
+})
+
+test('names the model by its family', () => {
+  expect(labelOf('claude-opus-5-5')).toBe('Opus')
+  expect(labelOf('claude-fable-5-2[1m]')).toBe('Fable')
+  expect(labelOf('claude-opus-4-20250514')).toBe('Opus')
+  expect(labelOf('some-custom-model')).toBe('some-custom-model')
+})
+
+test('sees a newer version of the same family only', () => {
+  expect(isOutdated('claude-opus-4-6', 'claude-opus-5-5')).toBe(true)
+  expect(isOutdated('claude-sonnet-5-0', 'claude-sonnet-5-5')).toBe(true)
+  expect(isOutdated('claude-opus-5-5[1m]', 'claude-opus-5-5')).toBe(false)
+  expect(isOutdated('claude-opus-5-6', 'claude-opus-5-5')).toBe(false)
+  expect(isOutdated('claude-haiku-4-5', 'claude-opus-5-5')).toBe(false)
+  expect(isOutdated('claude-opus-4-6', undefined)).toBe(false)
+})
+
+test('draws Fable in the theme\'s error color', () => {
+  expect(modelColorOf('claude-fable-5-2[1m]')).toBe('error')
+  expect(modelColorOf('claude-opus-5-5')).toBeUndefined()
+})
+
+test('shows the effort as the request carries it', () => {
+  expect(formatEffort('high')).toBe('high')
+  expect(formatEffort(42)).toBe('42')
+  expect(formatEffort(undefined)).toBeNull()
+})
+
+test('shows the model, an arrow to its newer version and the effort', async ($, on) => {
+  let requests = 0
+  on('session.model', () => ({ value: 'claude-opus-4-6' }))
+  on('clock.now', () => ({ value: 1_000_000 }))
+  const store = new Map<string, unknown>()
+  on('store.get', (_$, e) => ({ value: store.get(e.key) }))
+  on('store.set', (_$, e) => {
+    store.set(e.key, e.value)
+
+    return { value: undefined }
+  })
+  on('model.complete', (_$, e) => {
+    requests += 1
+
+    return {
+      value: {
+        isAnswered: true,
+        text: 'ok',
+        usage: { input_tokens: 5, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 },
+        model: e.model === 'opus' ? 'claude-opus-5-5' : 'unknown',
+      },
+    } as const
+  })
+  on('session.measure', (_$, e) => ({ changed: e.changed }))
+  on('turn.start', (_$, e) => ({ turnId: e.turnId }))
+  on('turn.step', async function* (_$, e) {
+    yield { kind: 'stop', stopReason: 'end_turn', usage: usage(10) } satisfies TurnStepChunk
+
+    return { turnId: e.turnId, index: e.index, answer: '', toolUses: [], stopReason: 'end_turn', usage: usage(10) }
+  })
+
+  const texts = async () => {
+    const ui = await $.ui.mount({ plugin: 'context-tokens', surface: 'terminal', component: 'SessionMode', props: { modes: [] } })
+
+    return [(await ui.find({ text: /^Opus/ }))?.text, (await ui.find({ text: /^context:/ }))?.text]
+  }
+
+  await $.session.measure({ context: { tokens: 50_000, window: 200_000, percent: 25 }, rateLimits: [], changed: ['context'] })
+  await $.turn.start({ text: 'hi', turnId: 't1' })
+  await drain($.turn.step({ turnId: 't1', index: 0, model: 'claude-opus-4-6', effort: 'xhigh', messageCount: 1 }))
+
+  expect(requests).toBe(1)
+  expect(await texts()).toEqual([
+    'Opus ↑ xhigh · context: 50.0k (↓ 10) / 200.0k (25%)',
+    'context: 50.0k (↓ 10) / 200.0k (25%)',
+  ])
+  // Resolved once, then read from the state and the store.
+  await $.turn.start({ text: 'more', turnId: 't2' })
+  expect(requests).toBe(1)
+  expect(store.get('latest.opus')).toEqual({ id: 'claude-opus-5-5', at: 1_000_000 })
 })

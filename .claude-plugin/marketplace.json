@@ -10,7 +10,7 @@
     {
       "name": "context-tokens",
       "source": "./plugins/context-tokens",
-      "description": "Pokazuje w stopce promptu liczbę tokenów kontekstu bieżącej konwersacji"
+      "description": "Pokazuje w stopce promptu model, poziom effort i liczbę tokenów kontekstu bieżącej konwersacji"
     }
   ]
 }

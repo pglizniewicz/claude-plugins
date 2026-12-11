@@ -1,0 +1,11 @@
+{
+  "name": "pglizniewicz",
+  "owner": { "name": "pglizniewicz" },
+  "plugins": [
+    {
+      "name": "context-tokens",
+      "source": { "source": "github", "repo": "pglizniewicz/context-tokens" },
+      "description": "Pokazuje w stopce promptu liczbę tokenów kontekstu bieżącej konwersacji"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"name": "test-runs", "version": "0.1.0", "description": "Agent, który na Sonnecie wykonuje podaną listę komend testów i pomiarów i raportuje wyniki, bez poprawek i diagnozy", "author": {"name": "Piotr Gliźniewicz"}, "license": "MIT"}

@@ -11,6 +11,21 @@
       "name": "context-tokens",
       "source": "./plugins/context-tokens",
       "description": "Pokazuje w stopce promptu model, poziom effort i liczbę tokenów kontekstu bieżącej konwersacji"
+    },
+    {
+      "name": "review",
+      "source": "./plugins/review",
+      "description": "Agenci przeglądu, którzy tylko raportują: proza, prawdziwość zdań, sterowniki jądra i wyniki biegów pomiarowych"
+    },
+    {
+      "name": "code-search",
+      "source": "./plugins/code-search",
+      "description": "Agent, który na Haiku odpowiada, gdzie w repozytorium jest zaimplementowane dane zachowanie, z odwołaniami plik:linia"
+    },
+    {
+      "name": "test-runs",
+      "source": "./plugins/test-runs",
+      "description": "Agent, który na Sonnecie wykonuje podaną listę komend testów i pomiarów i raportuje wyniki, bez poprawek i diagnozy"
     }
   ]
 }
